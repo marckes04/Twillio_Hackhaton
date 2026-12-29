@@ -1,12 +1,44 @@
-import { Phone, Pill } from 'lucide-react';
-import type { CheckupLog, Patient } from '../../types/patient';
-import { StatusBadge } from './StatusBadge';
+import { Edit3, Phone, Pill, Trash2 } from 'lucide-react';
+import type { CheckupLog, Patient, TriageLevel } from '../../types/patient';
+
+function StatusBadge({ status }: { status: TriageLevel }) {
+  const styles: Record<TriageLevel, { bg: string; color: string; border: string }> = {
+    GREEN: { bg: '#dcfce7', color: '#166534', border: '#86efac' },
+    YELLOW: { bg: '#fef9c3', color: '#854d0e', border: '#fde047' },
+    RED: { bg: '#fee2e2', color: '#991b1b', border: '#fca5a5' },
+  };
+  const labels: Record<TriageLevel, string> = {
+    GREEN: 'Stable (Green)',
+    YELLOW: 'Monitor (Yellow)',
+    RED: 'Urgent (Red)',
+  };
+  const s = styles[status];
+  return (
+    <span
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        padding: '0.2rem 0.65rem',
+        borderRadius: '9999px',
+        fontSize: '0.75rem',
+        fontWeight: 600,
+        backgroundColor: s.bg,
+        color: s.color,
+        border: `1px solid ${s.border}`,
+      }}
+    >
+      {labels[status]}
+    </span>
+  );
+}
 
 interface PatientDetailsProps {
   patient: Patient | null;
   logs: CheckupLog[];
   onTriggerCall: (patient: Patient) => void;
   onSimulateCheckup: (patient: Patient) => void;
+  onEditPatient: (patient: Patient) => void;
+  onDeletePatient: (patient: Patient) => void;
 }
 
 export function PatientDetails({
@@ -14,6 +46,8 @@ export function PatientDetails({
   logs,
   onTriggerCall,
   onSimulateCheckup,
+  onEditPatient,
+  onDeletePatient,
 }: PatientDetailsProps) {
   return (
     <section className="panel">
@@ -37,6 +71,7 @@ export function PatientDetails({
               display: 'flex',
               gap: '0.65rem',
               flexWrap: 'wrap',
+              justifyContent: 'center',
               marginBottom: '1.25rem',
             }}
           >
@@ -53,6 +88,32 @@ export function PatientDetails({
               onClick={() => onSimulateCheckup(patient)}
             >
               Simulate Checkup Log
+            </button>
+            <button
+              className="btn-secondary"
+              onClick={() => onEditPatient(patient)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+              }}
+            >
+              <Edit3 size={15} />
+              Edit Patient
+            </button>
+            <button
+              className="btn-secondary"
+              onClick={() => onDeletePatient(patient)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                color: '#ef4444',
+                borderColor: '#ef4444',
+              }}
+            >
+              <Trash2 size={15} />
+              Delete Patient
             </button>
           </div>
 
@@ -121,3 +182,5 @@ export function PatientDetails({
     </section>
   );
 }
+
+export default PatientDetails;

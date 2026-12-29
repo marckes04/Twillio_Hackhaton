@@ -12,6 +12,7 @@ import { StatsGrid } from './components/InitialWebsite/StatsGrid';
 import { PatientList } from './components/InitialWebsite/PatientList';
 import { PatientDetails } from './components/InitialWebsite/PatientDetails';
 import { AddPatientModal } from './components/InitialWebsite/AddPatientModal';
+import { EditPatientModal } from './components/InitialWebsite/EditPatientModal';
 import './App.css';
 
 export default function App() {
@@ -22,6 +23,7 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [callStatus, setCallStatus] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingPatient, setEditingPatient] = useState<Patient | null>(null);
   const [darkMode, setDarkMode] = useState<boolean>(
     () => localStorage.getItem('medassist-theme') === 'dark'
   );
@@ -64,6 +66,46 @@ export default function App() {
     const created = await createPatient(payload);
     setPatients((prev) => [...prev, created]);
     setSelectedPatient(created);
+  }
+
+  async function handleUpdatePatient(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingPatient) return;
+
+    try {
+      const res = await fetch(`http://localhost:8080/api/patients/${editingPatient.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(editingPatient),
+      });
+      if (!res.ok) throw new Error();
+      const saved: Patient = await res.json();
+      setPatients((prev) => prev.map((p) => (p.id === saved.id ? saved : p)));
+      setSelectedPatient(saved);
+      setEditingPatient(null);
+      setCallStatus(`Updated ${saved.fullName}.`);
+    } catch {
+      setCallStatus('Failed to update patient. Make sure Spring Boot was restarted.');
+    }
+  }
+
+  async function handleDeletePatient(patient: Patient) {
+    try {
+      const res = await fetch(`http://localhost:8080/api/patients/${patient.id}`, {
+        method: 'DELETE',
+      });
+      if (!res.ok) throw new Error();
+      setPatients((prev) => {
+        const next = prev.filter((p) => p.id !== patient.id);
+        if (selectedPatient?.id === patient.id) {
+          setSelectedPatient(next.length > 0 ? next[0] : null);
+        }
+        return next;
+      });
+      setCallStatus(`Deleted ${patient.fullName}.`);
+    } catch {
+      setCallStatus('Failed to delete patient. Make sure Spring Boot was restarted.');
+    }
   }
 
   async function handleTriggerCall(patient: Patient) {
@@ -125,6 +167,8 @@ export default function App() {
             logs={logs}
             onTriggerCall={handleTriggerCall}
             onSimulateCheckup={handleSimulateCheckup}
+            onEditPatient={(p) => setEditingPatient({ ...p })}
+            onDeletePatient={handleDeletePatient}
           />
         </div>
       </main>
@@ -133,6 +177,13 @@ export default function App() {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onSubmit={handleAddPatient}
+      />
+
+      <EditPatientModal
+        patient={editingPatient}
+        onChange={setEditingPatient}
+        onClose={() => setEditingPatient(null)}
+        onSubmit={handleUpdatePatient}
       />
     </div>
   );
