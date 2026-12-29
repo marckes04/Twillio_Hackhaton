@@ -42,6 +42,7 @@ public class TwilioActionService {
      */
     public String makeOutboundCheckupCall(String patientPhoneNumber, String webhookBaseUrl) {
         String twimlUrl = webhookBaseUrl + "/api/twilio/twiml";
+        log.info("Twilio Call -> TO='{}' FROM='{}' URL='{}'", patientPhoneNumber, twilioPhoneNumber, twimlUrl);
         Call call = Call.creator(
                 new PhoneNumber(patientPhoneNumber),
                 new PhoneNumber(twilioPhoneNumber),
@@ -49,6 +50,7 @@ public class TwilioActionService {
         ).create();
 
         log.info("Outbound call initiated: sid={}, to={}", call.getSid(), patientPhoneNumber);
+        
         return call.getSid();
     }
 
